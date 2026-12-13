@@ -1,0 +1,50 @@
+name: collect
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: out
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 collector/collect.py out
+      - name: Publish data branch
+        working-directory: out
+        run: |
+          git config user.name "murr-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "data $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push -q origin HEAD:data
+      - name: Build site
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/
+          cp out/latest.json _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  pages:
+    needs: collect
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
