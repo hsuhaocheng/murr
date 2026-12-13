@@ -255,7 +255,7 @@ def gdelt():
         t = dt.datetime.strptime(r[59], "%Y%m%d%H%M%S").replace(tzinfo=dt.timezone.utc)
         n = int(r[33] or 0)
         add("gdelt", r[0], t, r[56], r[57], place, r[53] or None, "gov" if root in ("03", "04", "05", "06") else "people",
-            "news_event", f"{what}：{place}（{n} 篇報導）", min(1, n / 30),
+            "news_event", f"{what}：{place.split(',')[0]}（{n} 篇報導）", min(1, n / 30),
             None if violent else f"新聞說 {place.split(',')[0]} 那邊在{what}",
             [], {"cameo_root": root, "articles": n, "tone": round(float(r[34] or 0), 1)}, r[60])
 
@@ -270,7 +270,7 @@ WIKI_COUNTRIES = {"TW": ("台灣", 23.7, 121.0), "JP": ("日本", 36.2, 138.3), 
 MAIN_PAGES = {"Main_Page", "-", "首页", "首頁", "メインページ", "Hauptseite", "Wikipédia", "Trang_Chính", "الصفحة_الرئيسة",
               "Заглавная_страница", "Página_principal", "Pagina_principale", "Accueil_principal", "Strona_główna",
               "Halaman_Utama", "หน้าหลัก", "Ana_Sayfa", "Hoofdpagina", "Huvudsida", "Portada", "Kezdőlap", "Hlavní_strana"}
-BLOCK = ("porn", "xvideos", "xnxx", "onlyfans", "xhamster", "sex", "セックス", "av女優", "hentai")
+BLOCK = ("beeg", "xxx", "porn", "xvideos", "xnxx", "onlyfans", "xhamster", "sex", "セックス", "av女優", "hentai")
 
 def wiki():
     day = (NOW - dt.timedelta(days=2)).strftime("%Y/%m/%d")
@@ -282,7 +282,9 @@ def wiki():
             continue
         arts = [a for a in d["items"][0]["articles"]
                 if ":" not in a["article"] and a["article"] not in MAIN_PAGES and "Wikipedia" not in a["article"]
-                and not any(b in a["article"].lower() for b in BLOCK)][:3]
+                and not any(b in a["article"].lower() for b in BLOCK)]
+        seen_a = set()
+        arts = [a for a in arts if not (a["article"] in seen_a or seen_a.add(a["article"]))][:3]
         for i, a in enumerate(arts):
             name = a["article"].replace("_", " ")
             add("wiki", f"{cc}{day}{i}", dt.datetime.strptime(day, "%Y/%m/%d").replace(tzinfo=dt.timezone.utc),
