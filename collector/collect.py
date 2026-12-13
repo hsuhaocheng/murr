@@ -236,7 +236,13 @@ CAMEO = {"01": "發表聲明", "02": "呼籲", "03": "表示合作意願", "04":
 def gdelt():
     last = get("http://data.gdeltproject.org/gdeltv2/lastupdate.txt", raw=True).decode()
     url = next(l.split()[-1] for l in last.splitlines() if l.endswith(".export.CSV.zip"))
-    z = zipfile.ZipFile(io.BytesIO(get(url, raw=True, timeout=90)))
+    try:
+        blob = get(url, raw=True, timeout=90)
+    except urllib.error.HTTPError:
+        # lastupdate.txt sometimes names a file that isn't uploaded yet; use the one 15 minutes earlier
+        stamp = dt.datetime.strptime(url.rsplit("/", 1)[1][:14], "%Y%m%d%H%M%S") - dt.timedelta(minutes=15)
+        blob = get(url.rsplit("/", 1)[0] + "/" + stamp.strftime("%Y%m%d%H%M%S") + ".export.CSV.zip", raw=True, timeout=90, tries=2)
+    z = zipfile.ZipFile(io.BytesIO(blob))
     rows = list(csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]), "utf-8", errors="replace"), delimiter="\t"))
     best = {}
     for r in rows:
