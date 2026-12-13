@@ -52,7 +52,6 @@ h2{font-size:22px;margin:24px 0 8px}
 .card{background:var(--panel);border-radius:12px;padding:16px;position:sticky;top:12px}
 .card p{margin:6px 0}
 .card .k{font-size:13px;color:var(--mute)}
-pre{overflow-x:auto;background:var(--panel);border-radius:10px;padding:12px;font-size:13px;line-height:1.45}
 .foot{font-size:13px;color:var(--mute);margin-top:28px}
 .foot a{color:inherit}
 a{color:inherit}
@@ -87,9 +86,6 @@ a{color:inherit}
 </div>
 <div>
 <div class="card" id="card"><p class="k">點地圖上的點或左邊任一則，看完整資料。</p></div>
-<h2>給 Stock Map 和 1stapp 讀的格式</h2>
-<p>每則訊號都是同一個樣子：時間、地點、主題、一句遊戲角色可以順口說的話、相關產業，以及來源和授權。兩個 app 讀同一份 JSON。</p>
-<pre id="sample"></pre>
 </div>
 </div>
 
@@ -137,13 +133,11 @@ function pick(i){
   const s=S[i];sel=s.id;draw();
   const src=FEED.sources[s.source];
   const data=Object.entries(s.data).filter(([k])=>LBL[k]).map(([k,v])=>`${esc(LBL[k])} ${esc(v)}`).join('　');
-  document.getElementById('card').innerHTML=`<p class="k">${esc(KIND[s.kind]||s.kind)} · ${fmt(s.t)}（台灣時間）· ${rel(s.t)}</p><h2 style="margin:4px 0 8px">${esc(s.title)}</h2>${s.say_zh?`<p class="say">${esc(s.say_zh)}</p>`:""}<p class="k" style="margin-top:12px">地點</p><p>${esc(s.place)}（${s.lat}, ${s.lon}）</p>${data?`<p class="k">數值</p><p>${data}</p>`:''}${s.industries.length?`<p class="k">Stock Map 可以連到的產業</p><p>${s.industries.map(esc).join('、')}</p>`:''}<p class="k">來源與授權</p><p>${esc(src.credit)}<br><span class="k">${esc(src.license)} · 可商用：${esc(src.commercial)}</span></p><p><a href="${esc(s.link)}">到來源網站</a></p>`;
+  document.getElementById('card').innerHTML=`<p class="k">${esc(KIND[s.kind]||s.kind)} · ${fmt(s.t)}（台灣時間）· ${rel(s.t)}</p><h2 style="margin:4px 0 8px">${esc(s.title)}</h2>${s.say_zh?`<p class="say">${esc(s.say_zh)}</p>`:""}<p class="k" style="margin-top:12px">地點</p><p>${esc(s.place)}（${s.lat}, ${s.lon}）</p>${data?`<p class="k">數值</p><p>${data}</p>`:''}${s.industries.length?`<p class="k">相關產業</p><p>${s.industries.map(esc).join('、')}</p>`:''}<p class="k">來源與授權</p><p>${esc(src.credit)}<br><span class="k">${esc(src.license)} · 可商用：${esc(src.commercial)}</span></p><p><a href="${esc(s.link)}">到來源網站</a></p>`;
 }
 document.getElementById('dots').addEventListener('click',e=>{const c=e.target.closest('.dot');if(c)pick(+c.dataset.i)});
 document.getElementById('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li){pick(+li.dataset.i);if(innerWidth<820)document.getElementById('card').scrollIntoView({behavior:'smooth'})}});
 
-const ex=S.find(s=>s.source==='jma')||S[0];
-document.getElementById('sample').textContent=JSON.stringify(ex,null,1);
 document.getElementById('foot').innerHTML='資料來源（各自授權）：'+Object.values(FEED.sources).map(s=>`<a href="${esc(s.home)}">${esc(s.credit)}</a>`).join('；')+'。底圖：Natural Earth（公有領域），world-atlas。每小時自動更新。<br>資料開放取用 Open data：<a href="https://raw.githubusercontent.com/hsuhaocheng/murr/data/latest.json">latest.json</a> · <a href="https://github.com/hsuhaocheng/murr">GitHub</a>';
 draw();
 })();
