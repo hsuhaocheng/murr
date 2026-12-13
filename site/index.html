@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>訊息世界原型</title>
-<meta name="claude:search" content="A world map prototype that plots small real-world signals such as earthquakes, volcanoes, wildfires, cyclones, rocket launches and power-grid load as colored dots. Tap a dot or filter by topic to read each signal, how a game character might mention it, and which industries it touches. Clean white map with black type, like a live signal board or event atlas.">
+<title>Murr · 世界此刻的小訊號</title>
+<meta name="description" content="Murr 每小時從全球免費公開資料收集地震、火山、颱風、火箭發射、新聞與大家在查的東西，畫成一張會動的世界地圖。An hourly map of small real-world signals.">
+<meta property="og:title" content="Murr · 世界此刻的小訊號">
+<meta property="og:description" content="An hourly map of small real-world signals, from free public sources.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +17,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC
 h1,h2,.num{font-family:"Space Grotesk","Noto Sans TC",sans-serif}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
 header{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:end;margin-bottom:14px}
+.brand{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:.02em;font-size:15px;margin:0 0 10px;display:flex;gap:10px;align-items:baseline}.brand b{font-size:22px}.brand span{color:var(--mute);font-weight:500}.intro{color:var(--mute);margin:0 0 18px;font-size:15px;max-width:62ch;line-height:1.6}
 h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0}
 .sub{color:var(--mute);margin:8px 0 0;font-size:15px}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -58,6 +61,8 @@ a{color:inherit}
 </head>
 <body>
 <main>
+<p class="brand"><b>Murr</b><span>small signals of the world</span></p>
+<p class="intro">Murr 每小時從全球免費、公開的資料裡，收集地震、火山、颱風、火箭發射、各地新聞和大家正在查的東西，畫成一張會動的世界地圖。點一個點，看那裡發生了什麼。</p>
 <header>
 <div>
 <h1 id="ttl">載入中…</h1>
@@ -92,7 +97,7 @@ a{color:inherit}
 </main>
 <script>
 (async()=>{
-let FEED;try{FEED=await (await fetch('latest.json',{cache:'no-store'})).json()}catch(e){try{FEED=await (await fetch('https://raw.githubusercontent.com/hsuhaocheng/murr/data/latest.json',{cache:'no-store'})).json()}catch(e2){document.getElementById('ttl').textContent='資料暫時讀不到';return}}
+let FEED;try{FEED=await (await fetch('https://raw.githubusercontent.com/hsuhaocheng/murr/data/latest.json',{cache:'no-store'})).json()}catch(e){try{FEED=await (await fetch('latest.json',{cache:'no-store'})).json()}catch(e2){document.getElementById('ttl').textContent='資料暫時讀不到';return}}
 const TOPIC0={earth:["地殼",'#e8603c'],weather:["天氣",'#2f86d6'],fire:["野火",'#f2a33a'],space:["太空",'#8a5cf5'],energy:["電力",'#13a37a'],people:["人們",'#d6336c'],gov:["外交",'#495057'],nature:["自然",'#2b8a3e']};
 const TOPIC=new Proxy(TOPIC0,{get:(o,k)=>o[k]||[String(k),'#868e96']});
 const KIND={earthquake:"地震",volcano:"火山",wildfire:"野火",tropical_cyclone:"熱帶氣旋",flood:"洪水",launch:"火箭發射",grid_load:"用電",geomagnetic:"地磁",news_event:"新聞事件",attention:"大家在查",storm:"風暴",ice:"冰山",dust:"沙塵",drought:"乾旱"};
@@ -139,7 +144,7 @@ document.getElementById('list').addEventListener('click',e=>{const li=e.target.c
 
 const ex=S.find(s=>s.source==='jma')||S[0];
 document.getElementById('sample').textContent=JSON.stringify(ex,null,1);
-document.getElementById('foot').innerHTML='資料來源（各自授權）：'+Object.values(FEED.sources).map(s=>`<a href="${esc(s.home)}">${esc(s.credit)}</a>`).join('；')+'。底圖：Natural Earth（公有領域），world-atlas。每小時自動更新。';
+document.getElementById('foot').innerHTML='資料來源（各自授權）：'+Object.values(FEED.sources).map(s=>`<a href="${esc(s.home)}">${esc(s.credit)}</a>`).join('；')+'。底圖：Natural Earth（公有領域），world-atlas。每小時自動更新。<br>資料開放取用 Open data：<a href="https://raw.githubusercontent.com/hsuhaocheng/murr/data/latest.json">latest.json</a> · <a href="https://github.com/hsuhaocheng/murr">GitHub</a>';
 draw();
 })();
 </script>
