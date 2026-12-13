@@ -46,10 +46,17 @@ SOURCES = {
 
 signals, errors, used = [], {}, set()
 
-def get(url, raw=False, timeout=40):
+def get(url, raw=False, timeout=40, tries=1):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Api-User-Agent": UA, "Accept-Encoding": "identity"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        b = r.read()
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                b = r.read()
+            break
+        except Exception:
+            if n == tries - 1:
+                raise
+            time.sleep(5)
     return b if raw else json.loads(b.decode("utf-8"))
 
 def iso(d):
@@ -131,6 +138,7 @@ def _child(item, suffix):
 
 def gdacs():
     root = ET.fromstring(get("https://www.gdacs.org/xml/rss.xml", raw=True))
+    green_fires = 0
     kinds = {"TC": ("weather", "tropical_cyclone", "熱帶氣旋", ["航運", "保險"]),
              "WF": ("fire", "wildfire", "野火", ["農產品", "保險"]),
              "EQ": ("earth", "earthquake", "地震", ["保險"]), "FL": ("weather", "flood", "洪水", ["農產品", "保險"]),
@@ -146,6 +154,10 @@ def gdacs():
         title = _child(it, "title") or ""
         alert = _child(it, "}alertlevel") or "Green"
         country = _child(it, "}country")
+        if typ == "WF" and alert == "Green":
+            green_fires += 1
+            if green_fires > 15:  # RSS lists many small fires; keep the newest few
+                continue
         topic, kind, zh, ind = kinds[typ]
         where = country or (title.split(" in ")[-1].rstrip(".") if " in " in title else title[:60])
         t = parsedate_to_datetime(_child(it, "pubDate")) if _child(it, "pubDate") else NOW
@@ -209,7 +221,7 @@ def swpc():
         ["衛星通訊", "電網"], {"kp": kp, "kp_max_24h": mx})
 
 def taipower():
-    d = get("https://service.taipower.com.tw/data/opendata/apply/file/d006020/001.json")
+    d = get("https://service.taipower.com.tw/data/opendata/apply/file/d006020/001.json", timeout=60, tries=3)
     rec = next(r for r in d["records"] if "curr_load" in r)
     load, util = float(rec["curr_load"]), float(rec.get("curr_util_rate") or 0)
     add("taipower", "load" + NOW.strftime("%Y%m%d%H"), NOW, 23.7, 120.96, "台灣電網", "TW", "energy", "grid_load",
@@ -255,6 +267,11 @@ WIKI_COUNTRIES = {"TW": ("台灣", 23.7, 121.0), "JP": ("日本", 36.2, 138.3), 
                   "IT": ("義大利", 42.8, 12.6), "TR": ("土耳其", 39.0, 35.2), "EG": ("埃及", 26.6, 30.8),
                   "NG": ("奈及利亞", 9.6, 8.1), "AU": ("澳洲", -25.7, 134.5)}
 
+MAIN_PAGES = {"Main_Page", "-", "首页", "首頁", "メインページ", "Hauptseite", "Wikipédia", "Trang_Chính", "الصفحة_الرئيسة",
+              "Заглавная_страница", "Página_principal", "Pagina_principale", "Accueil_principal", "Strona_główna",
+              "Halaman_Utama", "หน้าหลัก", "Ana_Sayfa", "Hoofdpagina", "Huvudsida", "Portada", "Kezdőlap", "Hlavní_strana"}
+BLOCK = ("porn", "xvideos", "xnxx", "onlyfans", "xhamster", "sex", "セックス", "av女優", "hentai")
+
 def wiki():
     day = (NOW - dt.timedelta(days=2)).strftime("%Y/%m/%d")
     ok = 0
@@ -264,8 +281,8 @@ def wiki():
         except Exception:
             continue
         arts = [a for a in d["items"][0]["articles"]
-                if ":" not in a["article"] and a["article"] not in ("Main_Page", "-") and "Wikipedia" not in a["article"]
-                and not a["article"].startswith(("首页", "メインページ", "Hauptseite", "Wikipédia", "Trang_Chính"))][:3]
+                if ":" not in a["article"] and a["article"] not in MAIN_PAGES and "Wikipedia" not in a["article"]
+                and not any(b in a["article"].lower() for b in BLOCK)][:3]
         for i, a in enumerate(arts):
             name = a["article"].replace("_", " ")
             add("wiki", f"{cc}{day}{i}", dt.datetime.strptime(day, "%Y/%m/%d").replace(tzinfo=dt.timezone.utc),
